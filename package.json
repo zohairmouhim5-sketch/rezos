@@ -8,7 +8,8 @@
   "scripts": {
     "test": "TZ=UTC node --test test/*.test.js && TZ=Europe/Madrid node --test test/*.test.js",
     "build": "node scripts/build.mjs",
-    "e2e": "npm run build && node test/e2e/ui.e2e.cjs && node test/e2e/qibla.e2e.cjs && node test/e2e/alerts.e2e.cjs"
+    "e2e": "npm run build && node test/e2e/ui.e2e.cjs && node test/e2e/qibla.e2e.cjs && node test/e2e/alerts.e2e.cjs && node test/e2e/offline.e2e.cjs",
+    "icons": "node scripts/make-icons.cjs"
   },
   "keywords": [],
   "author": "",

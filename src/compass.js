@@ -77,7 +77,7 @@ export function initCompass(getSettings) {
     heading = heading === null ? h : smoothAngle(heading, h, HEADING_ALPHA);
     const acc = e.webkitCompassAccuracy;
     if (typeof acc === 'number' && (acc < 0 || acc > 25)) status('Calibra la brújula: mueve el móvil dibujando un 8.');
-    draw();
+    if (!frame) frame = requestAnimationFrame(draw); // como mucho un dibujo por fotograma
   }
 
   async function activate() {

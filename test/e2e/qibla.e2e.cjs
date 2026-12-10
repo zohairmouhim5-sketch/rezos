@@ -33,6 +33,19 @@ const fire = (page, init) => page.evaluate((i) => {
   for (let i = 0; i < 40; i++) await fire(page, { type: 'deviceorientationabsolute', props: { alpha: alphaFor(target), absolute: true } });
   await page.waitForTimeout(100); // dibujo en el siguiente fotograma
   assert.ok(await page.locator('#compass.aligned').count() === 1, 'alineado');
+  // 50 lecturas del sensor en el mismo instante → como mucho 2 dibujos (uno por fotograma)
+  const draws = await page.evaluate(async (t) => {
+    const needle = document.querySelector('#needle');
+    let n = 0;
+    const mo = new MutationObserver((ms) => { n += ms.length; });
+    mo.observe(needle, { attributes: true, attributeFilter: ['style'] });
+    for (let i = 0; i < 50; i++) { const ev = new Event('deviceorientationabsolute'); Object.assign(ev, { alpha: (360 - (t + (i % 2 ? 1 : -1))) % 360, absolute: true }); window.dispatchEvent(ev); }
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    mo.disconnect();
+    return n;
+  }, target);
+  assert.ok(draws <= 2, `dibujos: ${draws}`);
+
   // Temblor de la mano (±6° alrededor de la qibla): el brillo no parpadea y la flecha casi no se mueve
   const samples = [];
   for (let i = 0; i < 60; i++) {

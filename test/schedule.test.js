@@ -1,0 +1,66 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dueEvents, nextWakeup, isAllowedEndpoint, messageFor, pruneSent } from '../worker/schedule.js';
+import { computeDay, DEFAULTS } from '../src/prayers.js';
+
+const day = computeDay(2026, 12, 21);
+const sub = (extra = {}) => ({ id: 'a', settings: DEFAULTS, lastSent: {}, testAt: null, ...extra });
+const at = (d, ms) => new Date(d.getTime() + ms);
+
+test('dueEvents: el rezo se envía si la alarma llega a tiempo', () => {
+  const ev = dueEvents(at(day.asr, 1000), sub());
+  assert.deepEqual(ev.map((e) => e.key), ['2026-12-21-asr']);
+});
+test('dueEvents: con 9 min de retraso se envía, con 11 min ya no', () => {
+  assert.equal(dueEvents(at(day.asr, 9 * 60_000), sub()).length, 1);
+  assert.equal(dueEvents(at(day.asr, 11 * 60_000), sub()).length, 0);
+});
+test('dueEvents: nunca envía dos veces el mismo rezo', () => {
+  assert.equal(dueEvents(at(day.asr, 1000), sub({ lastSent: { '2026-12-21-asr': 1 } })).length, 0);
+});
+test('dueEvents: tolera alarma que se adelanta 3 s', () => {
+  assert.equal(dueEvents(at(day.asr, -3000), sub()).length, 1);
+});
+test('dueEvents: no incluye la salida del sol', () => {
+  assert.equal(dueEvents(at(day.sunrise, 1000), sub()).length, 0);
+});
+test('dueEvents: aviso de prueba pendiente', () => {
+  const now = new Date('2026-12-21T10:00:00Z');
+  assert.deepEqual(dueEvents(now, sub({ testAt: now.getTime() - 1000 })).map((e) => e.key), ['test']);
+  assert.equal(dueEvents(now, sub({ testAt: now.getTime() + 60_000 })).length, 0);
+});
+test('dueEvents: rezo de ayer cuando en la zona local ya es otro día', () => {
+  // Coordenadas de Huelva con zona Asia/Tokyo: a la hora del Isha (≈18:42 UTC) en Tokio ya es el día siguiente.
+  const s2 = { ...DEFAULTS, timeZone: 'Asia/Tokyo' };
+  const ev = dueEvents(at(day.isha, 60_000), sub({ settings: s2 }));
+  assert.deepEqual(ev.map((e) => e.key), ['2026-12-21-isha']);
+});
+test('nextWakeup: el siguiente rezo o prueba más cercano entre todos', () => {
+  const now = at(day.dhuhr, 60_000);
+  assert.equal(nextWakeup(now, [sub()]).getTime(), day.asr.getTime());
+  const soon = now.getTime() + 60_000;
+  assert.equal(nextWakeup(now, [sub(), sub({ id: 'b', testAt: soon })]).getTime(), soon);
+  assert.equal(nextWakeup(now, []), null);
+});
+test('isAllowedEndpoint: solo servicios push conocidos', () => {
+  assert.ok(isAllowedEndpoint('https://web.push.apple.com/QGx', false));
+  assert.ok(isAllowedEndpoint('https://fcm.googleapis.com/fcm/send/x', false));
+  assert.ok(isAllowedEndpoint('https://updates.push.services.mozilla.com/wpush/v2/x', false));
+  assert.ok(isAllowedEndpoint('https://wns2-db5p.notify.windows.com/w/?token=x', false));
+  assert.ok(!isAllowedEndpoint('https://evil.example.com/web.push.apple.com', false));
+  assert.ok(!isAllowedEndpoint('http://web.push.apple.com/x', false));
+  assert.ok(!isAllowedEndpoint('http://localhost:9999/p', false));
+  assert.ok(isAllowedEndpoint('http://localhost:9999/p', true));
+  assert.ok(!isAllowedEndpoint('no es url', false));
+});
+test('messageFor: texto del aviso en español con hora local y ciudad', () => {
+  const m = messageFor({ key: '2026-12-21-asr', name: 'asr', time: day.asr }, DEFAULTS);
+  assert.equal(m.title, 'Hora de Asr');
+  assert.equal(m.body, '15:56 · Huelva');
+  assert.equal(m.tag, 'rezo-2026-12-21-asr');
+  assert.equal(messageFor({ key: 'test', name: 'test' }, DEFAULTS).title, 'Aviso de prueba');
+});
+test('pruneSent: conserva solo hoy y ayer', () => {
+  const kept = pruneSent({ '2026-12-19-asr': 1, '2026-12-20-isha': 1, '2026-12-21-fajr': 1 }, new Date('2026-12-21T10:00:00Z'), 'Europe/Madrid');
+  assert.deepEqual(Object.keys(kept).sort(), ['2026-12-20-isha', '2026-12-21-fajr']);
+});

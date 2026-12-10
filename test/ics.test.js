@@ -71,3 +71,16 @@ test('buildTestIcs crea un único aviso a +2 min con alerta', () => {
   assert.equal(parseUtc(field(evs[0], 'DTSTART')).getTime(), NOW.getTime() + 120_000);
   assert.match(evs[0], /TRIGGER:PT0S/);
 });
+
+test('el evento de renovación tiene UID fijo: renovar sustituye al anterior', () => {
+  const uid = (from) => events(gen(from, 365).text).filter((e) => field(e, 'SUMMARY') === 'Renueva tus rezos').map((e) => field(e, 'UID'));
+  assert.deepEqual(uid('2026-12-10T12:00:00Z'), ['renew@rezos.app']);
+  assert.deepEqual(uid('2027-11-20T12:00:00Z'), ['renew@rezos.app']);
+});
+
+test('todos los eventos llevan SEQUENCE creciente con la fecha de generación', () => {
+  const seqs = (now) => events(buildYearIcs({ settings: DEFAULTS, from: new Date('2027-03-26T12:00:00Z'), days: 2, now }).text).map((e) => Number(field(e, 'SEQUENCE')));
+  const a = seqs(new Date('2026-12-10T10:00:00Z')), b = seqs(new Date('2026-12-10T10:05:00Z'));
+  assert.ok(a.every((n) => Number.isInteger(n) && n > 0));
+  assert.ok(b.every((n, i) => n > a[i]));
+});

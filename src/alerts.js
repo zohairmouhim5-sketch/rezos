@@ -1,5 +1,5 @@
 import { buildYearIcs, buildTestIcs } from './ics.js';
-import { loadCoverage, saveCoverage, coverageStatus } from './settings.js';
+import { loadCoverage, saveCoverage, coverageStatus, savePendingCoverage, loadPendingCoverage, clearPendingCoverage } from './settings.js';
 
 const $ = (s) => document.querySelector(s);
 const dateFmt = (d) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
@@ -23,12 +23,18 @@ export function initAlerts(getSettings) {
       <li>Añade el año entero: <button id="year-btn" class="btn" type="button">Añadir avisos de 12 meses</button>
         <span class="hint">Elige el calendario «Rezos». Si solo se descarga, ábrelo desde Archivos.</span></li>
     </ol>
+    <div id="confirm-box" class="confirm" hidden>
+      <p>¿Has añadido los avisos al calendario «Rezos»?</p>
+      <button id="confirm-btn" class="btn" type="button">Sí, ya están añadidos</button>
+    </div>
     <p id="coverage-text" class="hint"></p>`;
 
   function render() {
     const until = loadCoverage();
     const status = coverageStatus(until, new Date());
-    $('#coverage-text').textContent = until ? `Avisos generados hasta el ${dateFmt(until)}.` : 'Todavía no has generado avisos.';
+    const pending = loadPendingCoverage();
+    $('#confirm-box').hidden = !pending;
+    $('#coverage-text').textContent = until ? `Avisos añadidos al calendario hasta el ${dateFmt(until)}.` : 'Todavía no hay avisos confirmados en tu calendario.';
     const banner = $('#renew-banner');
     banner.hidden = status === 'ok';
     $('#renew-text').textContent = {
@@ -43,13 +49,19 @@ export function initAlerts(getSettings) {
     const now = new Date();
     const { text, until } = buildYearIcs({ settings: getSettings(), from: now, days: 365, now });
     download('rezos-12-meses.ics', text);
-    saveCoverage(until);
+    savePendingCoverage(until); // solo cuenta como activo cuando el usuario confirma que lo añadió
     render();
   }
 
   $('#test-btn').addEventListener('click', () => download('rezos-prueba.ics', buildTestIcs(new Date())));
   $('#year-btn').addEventListener('click', generateYear);
   $('#renew-btn').addEventListener('click', generateYear);
+  $('#confirm-btn').addEventListener('click', () => {
+    const pending = loadPendingCoverage();
+    if (pending) saveCoverage(pending);
+    clearPendingCoverage();
+    render();
+  });
   document.addEventListener('rezos:settings', render);
   document.addEventListener('rezos:view', render);
   document.addEventListener('visibilitychange', render);

@@ -28,6 +28,7 @@ function vevent({ uid, start, summary, description, now, minutes = 10 }) {
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTAMP:${fmt(now)}`,
+    `SEQUENCE:${Math.floor(now.getTime() / 60_000)}`, // crece con cada generación: reimportar actualiza en vez de ignorar
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(new Date(start.getTime() + minutes * 60_000))}`,
     `SUMMARY:${escapeText(summary)}`,
@@ -68,7 +69,7 @@ export function buildYearIcs({ settings, from, days = 365, now }) {
     if (i === days - 1) until = t.isha;
   }
   lines.push(...vevent({
-    uid: `renew-${ymdLabel(y, m, d + days - 1)}@rezos.app`,
+    uid: 'renew@rezos.app', // fijo: el aviso de renovación nuevo sustituye al del año anterior
     start: renewAt.start,
     summary: 'Renueva tus rezos',
     description: 'Tus avisos de rezo se acaban pronto. Abre la app Rezos, genera el calendario de 12 meses y vuelve a importarlo en el calendario "Rezos".',

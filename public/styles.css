@@ -132,3 +132,7 @@ main {
 .steps { margin: 14px 0 6px; padding-left: 22px; }
 .steps li { margin-bottom: 16px; line-height: 1.4; }
 .steps .btn { display: block; margin-top: 8px; width: 100%; }
+
+.confirm { background: rgba(52, 211, 153, .12); border: 1px solid rgba(52, 211, 153, .35); border-radius: 16px; padding: 14px; margin: 8px 0; }
+.confirm p { margin: 0 0 10px; font-size: 15px; }
+.confirm[hidden] { display: none; }

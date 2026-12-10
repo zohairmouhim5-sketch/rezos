@@ -26,7 +26,7 @@ Sin anuncios, sin servidor y con tus datos solo en tu móvil.
 
 1. App **Calendario** › Calendarios › Añadir calendario › llámalo **Rezos**.
 2. En la app, tarjeta «Avisos con el móvil bloqueado»: **Probar aviso (2 min)**. Abre el archivo, elige el calendario «Rezos» y toca Añadir. A los 2 minutos debe llegarte una notificación. **Si no llega, no sigas**: revisa Ajustes › Notificaciones › Calendario y que no esté el modo Concentración.
-3. Pulsa **Añadir avisos de 12 meses**, abre el archivo y añádelo al calendario «Rezos».
+3. Pulsa **Añadir avisos de 12 meses**, abre el archivo y añádelo al calendario «Rezos». Vuelve a la app y pulsa **Sí, ya están añadidos** (hasta entonces el banner sigue avisándote).
 4. Cuando llegue el aviso «Renueva tus rezos» (o salga el banner), repite el paso 3. Si cambias de ciudad o método, también.
 
 > Los eventos llevan un identificador fijo, así que reimportar debería actualizarlos en lugar de duplicarlos. Si ves duplicados, borra el calendario «Rezos», créalo de nuevo y reimporta.

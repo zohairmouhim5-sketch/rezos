@@ -47,3 +47,21 @@ test('clearCoverage borra la cobertura guardada', () => {
   clearCoverage(st);
   assert.equal(loadCoverage(st), null);
 });
+
+import { savePendingCoverage, loadPendingCoverage, clearPendingCoverage } from '../src/settings.js';
+
+test('cobertura pendiente: guardar, leer y borrar', () => {
+  const st = fakeStorage(); st.removeItem = (k) => st.setItem(k, '');
+  assert.equal(loadPendingCoverage(st), null);
+  const until = new Date('2027-12-09T18:38:00Z');
+  savePendingCoverage(until, st);
+  assert.equal(loadPendingCoverage(st).getTime(), until.getTime());
+  clearPendingCoverage(st);
+  assert.equal(loadPendingCoverage(st), null);
+});
+test('clearCoverage también descarta lo pendiente', () => {
+  const st = fakeStorage(); st.removeItem = (k) => st.setItem(k, '');
+  savePendingCoverage(new Date('2027-12-09T18:38:00Z'), st);
+  clearCoverage(st);
+  assert.equal(loadPendingCoverage(st), null);
+});

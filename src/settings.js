@@ -2,6 +2,7 @@ import { DEFAULTS } from './prayers.js';
 
 const SETTINGS_KEY = 'rezos.settings';
 const COVERAGE_KEY = 'rezos.coverageUntil';
+const PENDING_KEY = 'rezos.pendingUntil';
 const RENEW_WINDOW_DAYS = 21;
 
 export function loadSettings(storage = localStorage) {
@@ -36,6 +37,22 @@ export function coverageStatus(until, now) {
 
 export function clearCoverage(storage = localStorage) {
   storage.removeItem(COVERAGE_KEY);
+  storage.removeItem(PENDING_KEY);
+}
+
+// Archivo generado pero aún no confirmado como añadido al calendario.
+export function savePendingCoverage(until, storage = localStorage) {
+  storage.setItem(PENDING_KEY, until.toISOString());
+}
+
+export function loadPendingCoverage(storage = localStorage) {
+  const raw = storage.getItem(PENDING_KEY);
+  const d = raw ? new Date(raw) : null;
+  return d && !Number.isNaN(d.getTime()) ? d : null;
+}
+
+export function clearPendingCoverage(storage = localStorage) {
+  storage.removeItem(PENDING_KEY);
 }
 
 // Los avisos del calendario dependen de ubicación y método; cambiar el nombre de la ciudad no los afecta.

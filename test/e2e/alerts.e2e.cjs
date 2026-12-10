@@ -47,7 +47,13 @@ const NOW = new Date('2026-12-21T09:00:00Z');
   text = await read(dl);
   assert.equal((text.match(/BEGIN:VEVENT/g) || []).length, 1826);
   assert.ok(!/(^|[^\r])\n/.test(text));
+  // Descargar NO da los avisos por activos: hay que confirmar que se añadieron al calendario
+  assert.ok(await page.evaluate(() => !localStorage.getItem('rezos.coverageUntil')), 'sin confirmar no hay cobertura');
+  assert.ok(await page.locator('#confirm-box:not([hidden])').count() === 1);
+  assert.ok(await page.locator('#renew-banner:not([hidden])').count() === 1);
+  await page.click('#confirm-btn');
   assert.ok(await page.evaluate(() => !!localStorage.getItem('rezos.coverageUntil')));
+  assert.ok(await page.locator('#confirm-box[hidden]').count() === 1);
   assert.ok(await page.locator('#renew-banner[hidden]').count() === 1);
   assert.match(await page.textContent('#coverage-text'), /hasta/i);
   await page.click('#tab-hoy');

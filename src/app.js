@@ -1,5 +1,6 @@
 import { computeDay, localYmd, nextPrayer, PRAYERS, METHODS } from './prayers.js';
-import { loadSettings, saveSettings } from './settings.js';
+import { loadSettings, saveSettings, clearCoverage, needsNewCalendar } from './settings.js';
+import { initAlerts } from './alerts.js';
 import { initCompass } from './compass.js';
 
 const NAMES = {
@@ -85,7 +86,13 @@ function onSettingsChange() {
     return;
   }
   err.hidden = true;
-  settings = { ...settings, city: $('#set-city').value.trim(), lat, lon, method: $('#set-method').value, madhab: $('#set-madhab').value };
+  applySettings({ ...settings, city: $('#set-city').value.trim(), lat, lon, method: $('#set-method').value, madhab: $('#set-madhab').value });
+}
+
+// Cambiar ubicación o método deja obsoletos los avisos ya importados: se invalida la cobertura.
+function applySettings(next) {
+  if (needsNewCalendar(settings, next)) clearCoverage();
+  settings = next;
   saveSettings(settings);
   document.dispatchEvent(new CustomEvent('rezos:settings'));
   tick();
@@ -95,12 +102,9 @@ function useMyLocation() {
   const err = $('#settings-error');
   if (!navigator.geolocation) { err.textContent = 'Este dispositivo no permite obtener la ubicación.'; err.hidden = false; return; }
   navigator.geolocation.getCurrentPosition((pos) => {
-    settings = { ...settings, city: 'Mi ubicación', lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
-    saveSettings(settings);
+    applySettings({ ...settings, city: 'Mi ubicación', lat: +pos.coords.latitude.toFixed(4), lon: +pos.coords.longitude.toFixed(4), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
     fillSettingsForm();
     err.hidden = true;
-    document.dispatchEvent(new CustomEvent('rezos:settings'));
-    tick();
   }, () => { err.textContent = 'No he podido obtener tu ubicación. Revisa el permiso en Ajustes del iPhone.'; err.hidden = false; });
 }
 
@@ -111,6 +115,7 @@ function init() {
   $('#geo-btn').addEventListener('click', useMyLocation);
   $('#settings-form').addEventListener('submit', (e) => e.preventDefault());
   initCompass(() => settings);
+  initAlerts(() => settings);
   tick();
   setInterval(tick, 1000);
 }

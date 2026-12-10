@@ -33,3 +33,12 @@ export function coverageStatus(until, now) {
   if (days < 0) return 'expired';
   return days < RENEW_WINDOW_DAYS ? 'renew' : 'ok';
 }
+
+export function clearCoverage(storage = localStorage) {
+  storage.removeItem(COVERAGE_KEY);
+}
+
+// Los avisos del calendario dependen de ubicación y método; cambiar el nombre de la ciudad no los afecta.
+export function needsNewCalendar(a, b) {
+  return ['lat', 'lon', 'method', 'madhab'].some((k) => a[k] !== b[k]);
+}

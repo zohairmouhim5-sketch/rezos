@@ -12,15 +12,19 @@
   --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M40 8l6 14 14-6-6 14 14 6-14 6 6 14-14-6-6 14-6-14-14 6 6-14-14-6 14-6-6-14 14 6z' fill='none' stroke='%2334d399' stroke-opacity='.05' stroke-width='1'/%3E%3C/svg%3E");
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); }
 html, body { margin: 0; min-height: 100%; }
 body {
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+/* Capa fija propia: background-attachment:fixed no funciona bien en Safari de iPhone */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1;
   background:
     radial-gradient(120% 60% at 50% -10%, #0b5f47 0%, transparent 60%),
     var(--star),
     linear-gradient(180deg, var(--bg-2), var(--bg) 55%);
-  background-attachment: fixed;
 }
 main {
   max-width: 520px; margin: 0 auto;
@@ -122,3 +126,9 @@ main {
 .qibla-deg { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 #qibla-status { min-height: 2.6em; margin: 6px 0 14px; }
 .compass-card .btn[hidden] { display: none; }
+
+.alerts h3 { margin: 0 0 6px; font-size: 19px; letter-spacing: -.01em; }
+.alerts .hint { display: block; margin: 6px 0 0; text-align: left; }
+.steps { margin: 14px 0 6px; padding-left: 22px; }
+.steps li { margin-bottom: 16px; line-height: 1.4; }
+.steps .btn { display: block; margin-top: 8px; width: 100%; }

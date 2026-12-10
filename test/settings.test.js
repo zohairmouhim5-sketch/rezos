@@ -30,3 +30,20 @@ test('coverageStatus en sus 4 estados y límites', () => {
   assert.equal(coverageStatus(plus(20), now), 'renew');
   assert.equal(coverageStatus(plus(-1), now), 'expired');
 });
+
+import { needsNewCalendar, clearCoverage } from '../src/settings.js';
+
+test('needsNewCalendar: solo cambian los avisos si cambia ubicación o método', () => {
+  assert.equal(needsNewCalendar(DEFAULTS, { ...DEFAULTS, city: 'Otro nombre' }), false);
+  assert.equal(needsNewCalendar(DEFAULTS, { ...DEFAULTS, lat: 40 }), true);
+  assert.equal(needsNewCalendar(DEFAULTS, { ...DEFAULTS, lon: 0 }), true);
+  assert.equal(needsNewCalendar(DEFAULTS, { ...DEFAULTS, method: 'Egyptian' }), true);
+  assert.equal(needsNewCalendar(DEFAULTS, { ...DEFAULTS, madhab: 'Hanafi' }), true);
+});
+test('clearCoverage borra la cobertura guardada', () => {
+  const st = fakeStorage();
+  st.removeItem = (k) => st.setItem(k, '');
+  saveCoverage(new Date('2027-12-09T18:38:00Z'), st);
+  clearCoverage(st);
+  assert.equal(loadCoverage(st), null);
+});

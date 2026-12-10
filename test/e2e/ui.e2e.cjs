@@ -1,19 +1,9 @@
 // Verificación visual/funcional con Chromium. Uso: npm run build && node test/e2e/ui.e2e.cjs
 const { chromium } = require('playwright');
-const http = require('http'); const fs = require('fs'); const path = require('path');
+const path = require('path');
+const { serve } = require('./helpers.cjs');
 const assert = require('node:assert/strict');
 const SHOTS = process.env.SHOTS || '/tmp/claude-0/s/323788812256/scratchpad/shots';
-
-function serve(dir) {
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
-  const srv = http.createServer((req, res) => {
-    const f = path.join(dir, req.url.split('?')[0] === '/' ? 'index.html' : req.url.split('?')[0]);
-    if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'content-type': types[path.extname(f)] || 'application/octet-stream' });
-    fs.createReadStream(f).pipe(res);
-  });
-  return new Promise((r) => srv.listen(0, () => r(srv)));
-}
 
 (async () => {
   const srv = await serve(path.resolve('dist'));

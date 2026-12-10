@@ -1,5 +1,6 @@
 import { computeDay, localYmd, nextPrayer, PRAYERS, METHODS } from './prayers.js';
 import { loadSettings, saveSettings } from './settings.js';
+import { initCompass } from './compass.js';
 
 const NAMES = {
   fajr: ['Fajr', 'Amanecer'],
@@ -109,6 +110,7 @@ function init() {
   for (const id of ['#set-city', '#set-lat', '#set-lon', '#set-method', '#set-madhab']) $(id).addEventListener('change', onSettingsChange);
   $('#geo-btn').addEventListener('click', useMyLocation);
   $('#settings-form').addEventListener('submit', (e) => e.preventDefault());
+  initCompass(() => settings);
   tick();
   setInterval(tick, 1000);
 }

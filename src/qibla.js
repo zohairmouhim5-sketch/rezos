@@ -8,3 +8,14 @@ export function qiblaBearing(lat, lon) {
 export function angleDelta(heading, target) {
   return ((((target - heading) % 360) + 540) % 360) - 180;
 }
+
+// Rumbo del dispositivo (0 = norte, sentido horario) o null si el evento no trae brújula real.
+export function headingFromEvent(e) {
+  if (typeof e.webkitCompassHeading === 'number') return e.webkitCompassHeading; // iOS
+  if (e.type === 'deviceorientationabsolute' && typeof e.alpha === 'number') return (360 - e.alpha) % 360;
+  return null;
+}
+
+export function smoothAngle(prev, next, alpha = 0.3) {
+  return (prev + alpha * angleDelta(prev, next) + 360) % 360;
+}

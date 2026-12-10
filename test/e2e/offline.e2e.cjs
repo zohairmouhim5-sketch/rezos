@@ -18,6 +18,8 @@ const { serve } = require('./helpers.cjs');
   assert.equal(man.theme_color, '#04251c');
   for (const ic of man.icons) assert.equal((await ctx.request.get(base + ic.src)).status(), 200, ic.src);
   assert.equal((await ctx.request.get(base + 'icons/apple-touch-icon.png')).status(), 200);
+  // iOS a veces busca el icono en la raíz: si no existe, pinta una «R»
+  for (const f of ['apple-touch-icon.png', 'apple-touch-icon-precomposed.png', 'favicon.png']) assert.equal((await ctx.request.get(base + f)).status(), 200, f);
 
   // Primera visita: registra el service worker y deja la app cacheada
   await page.goto(base);

@@ -65,9 +65,8 @@ const fakePush = (permission) => {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/avisos-activos.png`, fullPage: true });
 
-  await page.click('#push-test');
-  await page.waitForFunction(() => /1 minuto/.test(document.querySelector('#push-msg').textContent));
-  assert.ok(page.calls.some((c) => c.path === '/api/test' && c.body.endpoint === 'https://web.push.apple.com/fake'));
+  // Ya no hay botón de prueba
+  assert.equal(await page.locator('#push-test').count(), 0);
 
   // Review Focus 4: cambiar ajustes con avisos activos reenvía la ubicación
   const before = page.calls.filter((c) => c.path === '/api/subscribe').length;

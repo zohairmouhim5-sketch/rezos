@@ -3,6 +3,7 @@ import { Coordinates, CalculationMethod, Madhab, PrayerTimes } from 'adhan';
 export const DEFAULTS = {
   lat: 37.2614,
   lon: -6.9447,
+  city: 'Huelva',
   timeZone: 'Europe/Madrid',
   method: 'MuslimWorldLeague',
   madhab: 'Shafi',

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04251c">
+  <title>Rezos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <section id="view-hoy" class="view active" aria-labelledby="tab-hoy">
+      <header class="top">
+        <p id="date-label" class="date"></p>
+        <p id="city-label" class="city"></p>
+      </header>
+
+      <div class="card hero">
+        <p class="eyebrow">Próximo rezo</p>
+        <h1 id="next-name"></h1>
+        <p id="next-time" class="next-time"></p>
+        <p id="countdown" class="countdown" aria-live="off">--:--:--</p>
+        <p class="hint">hasta el rezo</p>
+      </div>
+
+      <div id="renew-banner" class="banner" role="status" hidden>
+        <p id="renew-text"></p>
+        <button id="renew-btn" class="btn">Generar avisos</button>
+      </div>
+
+      <ul id="prayer-list" class="card list"></ul>
+
+      <div id="alerts-card" class="card alerts"></div>
+    </section>
+
+    <section id="view-qibla" class="view" aria-labelledby="tab-qibla">
+      <div id="qibla-root"></div>
+    </section>
+
+    <section id="view-ajustes" class="view" aria-labelledby="tab-ajustes">
+      <h2 class="view-title">Ajustes</h2>
+      <form id="settings-form" class="card form" novalidate>
+        <label>Ciudad
+          <input id="set-city" type="text" autocomplete="off">
+        </label>
+        <div class="row">
+          <label>Latitud
+            <input id="set-lat" type="number" step="0.0001" inputmode="decimal">
+          </label>
+          <label>Longitud
+            <input id="set-lon" type="number" step="0.0001" inputmode="decimal">
+          </label>
+        </div>
+        <button id="geo-btn" type="button" class="btn ghost">Usar mi ubicación</button>
+        <label>Método de cálculo
+          <select id="set-method"></select>
+        </label>
+        <label>Asr
+          <select id="set-madhab">
+            <option value="Shafi">Estándar (Shafi'i, Maliki, Hanbali)</option>
+            <option value="Hanafi">Hanafi</option>
+          </select>
+        </label>
+        <p id="settings-error" class="error" role="alert" hidden></p>
+        <p class="hint">Si cambias ubicación o método, vuelve a generar los avisos del calendario.</p>
+      </form>
+    </section>
+  </main>
+
+  <nav class="tabbar" role="tablist" aria-label="Secciones">
+    <button id="tab-hoy" role="tab" aria-selected="true" data-view="hoy">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Hoy</span>
+    </button>
+    <button id="tab-qibla" role="tab" aria-selected="false" data-view="qibla">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>
+      <span>Qibla</span>
+    </button>
+    <button id="tab-ajustes" role="tab" aria-selected="false" data-view="ajustes">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

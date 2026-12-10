@@ -26,13 +26,48 @@ export function dueEvents(now, sub) {
 }
 
 export function nextWakeup(now, subs) {
+  const t = now.getTime();
   let best = null;
   for (const s of subs) {
     const candidates = [nextPrayer(now, s.settings).time.getTime()];
-    if (s.testAt && s.testAt > now.getTime() - LATE_MS) candidates.push(Math.max(s.testAt, now.getTime()));
+    if (s.testAt && s.testAt > t) candidates.push(s.testAt);
+    // Avisos vencidos sin enviar: ya mismo, o en el reintento programado si lo hay (evita bucles y que abrir la app lo cancele).
+    if (dueEvents(now, s).length) candidates.push(s.retryAt && s.retryAt > t ? s.retryAt : t);
     for (const c of candidates) if (best === null || c < best) best = c;
   }
   return best === null ? null : new Date(best);
+}
+
+const MAX_FAILS = 10;
+
+// Claves de suscripción válidas: p256dh = punto P-256 sin comprimir (65 bytes, 0x04...), auth = 16 bytes.
+export function validKeys(keys) {
+  const dec = (v, max) => {
+    if (typeof v !== 'string' || v.length > max || !/^[A-Za-z0-9_-]+$/.test(v)) return null;
+    try { return Uint8Array.from(atob(v.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (v.length % 4)) % 4)), (c) => c.charCodeAt(0)); } catch { return null; }
+  };
+  const p = dec(keys?.p256dh, 100);
+  const a = dec(keys?.auth, 40);
+  return !!(p && a && p.length === 65 && p[0] === 4 && a.length === 16);
+}
+
+export function classify(status) {
+  if (status >= 200 && status < 300) return 'sent';
+  if (status === 404 || status === 410) return 'remove';
+  return 'retry';
+}
+
+// Aplica el resultado de una alarma sobre el estado RELEÍDO del almacén, para no pisar cambios hechos durante el envío.
+export function mergeAlarm(fresh, updates) {
+  const out = { ...fresh };
+  for (const [id, u] of Object.entries(updates)) {
+    if (!out[id]) continue; // dada de baja durante el envío: no se resucita
+    if (u.remove || (u.fails ?? 0) >= MAX_FAILS) { delete out[id]; continue; }
+    const s = { ...out[id], lastSent: u.lastSent, retryAt: u.retryAt, fails: u.fails };
+    if (u.testSent && s.testAt === u.testSent) s.testAt = null; // solo se limpia la prueba que se envió
+    out[id] = s;
+  }
+  return out;
 }
 
 export function isAllowedEndpoint(url, allowLocal) {

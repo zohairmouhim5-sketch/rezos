@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { generateVapidKeys, buildPushRequest } from './webpush.js';
-import { dueEvents, nextWakeup, isAllowedEndpoint, messageFor, pruneSent } from './schedule.js';
+import { dueEvents, nextWakeup, isAllowedEndpoint, messageFor, pruneSent, validKeys, classify, mergeAlarm } from './schedule.js';
 import { DEFAULTS, METHODS } from '../src/prayers.js';
 
 const SUBJECT = 'https://rezos.zohairmouhim5.workers.dev';
@@ -57,7 +57,7 @@ export class RezosHub extends DurableObject {
 
       if (path === '/api/subscribe') {
         const s = body.subscription;
-        const valid = s && typeof s.endpoint === 'string' && typeof s.keys?.p256dh === 'string' && typeof s.keys?.auth === 'string';
+        const valid = s && typeof s.endpoint === 'string' && s.endpoint.length <= 1024 && validKeys(s.keys);
         if (!valid || !isAllowedEndpoint(s.endpoint, this.env.ALLOW_LOCAL_PUSH === '1')) return json({ error: 'suscripción no válida' }, 400);
         const id = await idFor(s.endpoint);
         if (!subs[id] && Object.keys(subs).length >= MAX_SUBS) return json({ error: 'límite de dispositivos alcanzado' }, 429);
@@ -67,6 +67,8 @@ export class RezosHub extends DurableObject {
           settings: sanitizeSettings(body.settings),
           lastSent: subs[id]?.lastSent || {},
           testAt: subs[id]?.testAt || null,
+          retryAt: subs[id]?.retryAt || null,
+          fails: 0,
         };
         await this.ctx.storage.put('subs', subs);
         await this.reschedule();
@@ -94,39 +96,47 @@ export class RezosHub extends DurableObject {
     }
   }
 
-  async reschedule(retry = false) {
-    const now = new Date();
-    const next = nextWakeup(now, Object.values(await this.subs()));
-    let at = next ? next.getTime() : null;
-    if (retry) at = Math.min(at ?? Infinity, now.getTime() + RETRY_MS);
-    if (at === null) await this.ctx.storage.deleteAlarm();
-    else await this.ctx.storage.setAlarm(at);
+  async reschedule() {
+    const next = nextWakeup(new Date(), Object.values(await this.subs()));
+    if (next) await this.ctx.storage.setAlarm(next.getTime());
+    else await this.ctx.storage.deleteAlarm();
   }
 
   async alarm() {
     const now = new Date();
-    const subs = await this.subs();
-    const keys = await this.keys();
-    let retry = false;
-    for (const s of Object.values(subs)) {
-      for (const ev of dueEvents(now, s)) {
-        const msg = messageFor(ev, s.settings);
-        const { url, init } = await buildPushRequest(s.subscription, JSON.stringify(msg), keys, SUBJECT, now);
-        let res = null;
-        try { res = await fetch(url, init); } catch (e) { console.error('push', e); }
-        if (res && (res.status === 404 || res.status === 410)) { delete subs[s.id]; break; } // suscripción caducada
-        if (res && res.ok) {
-          if (ev.key === 'test') s.testAt = null;
-          else s.lastSent[ev.key] = 1;
-        } else {
-          console.error('push fallido', res && res.status);
-          retry = true;
+    const t = now.getTime();
+    const updates = {};
+    try {
+      const snapshot = await this.subs();
+      const keys = await this.keys();
+      for (const s of Object.values(snapshot)) {
+        const u = { lastSent: { ...(s.lastSent || {}) }, retryAt: null, fails: s.fails || 0, testSent: null };
+        updates[s.id] = u;
+        try { // cada dispositivo aislado: uno roto no bloquea a los demás
+          let failed = false;
+          let sent = false;
+          for (const ev of dueEvents(now, s)) {
+            const { url, init } = await buildPushRequest(s.subscription, JSON.stringify(messageFor(ev, s.settings)), keys, SUBJECT, now);
+            let status = null;
+            try { status = (await fetch(url, { ...init, signal: AbortSignal.timeout(10_000) })).status; } catch (e) { console.error('push', e); }
+            const r = classify(status);
+            if (r === 'remove') { u.remove = true; break; } // suscripción caducada
+            if (r === 'sent') { sent = true; if (ev.key === 'test') u.testSent = s.testAt; else u.lastSent[ev.key] = 1; }
+            else { failed = true; console.error('push fallido', status); }
+          }
+          if (sent) u.fails = 0;
+          if (failed) { u.fails += 1; u.retryAt = t + RETRY_MS; }
+        } catch (e) {
+          console.error('suscripción', s.id, e);
+          u.fails += 1;
+          u.retryAt = t + RETRY_MS;
         }
+        if (s.testAt && s.testAt < t - 10 * 60_000) u.testSent = s.testAt; // prueba caducada
+        u.lastSent = pruneSent(u.lastSent, now, s.settings.timeZone);
       }
-      if (s.testAt && s.testAt < now.getTime() - 10 * 60_000) s.testAt = null; // prueba caducada
-      if (subs[s.id]) s.lastSent = pruneSent(s.lastSent, now, s.settings.timeZone);
+    } finally {
+      await this.ctx.storage.put('subs', mergeAlarm(await this.subs(), updates));
+      await this.reschedule();
     }
-    await this.ctx.storage.put('subs', subs);
-    await this.reschedule(retry);
   }
 }

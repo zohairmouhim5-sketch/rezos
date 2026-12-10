@@ -37,9 +37,10 @@ test('dueEvents: rezo de ayer cuando en la zona local ya es otro día', () => {
 });
 test('nextWakeup: el siguiente rezo o prueba más cercano entre todos', () => {
   const now = at(day.dhuhr, 60_000);
-  assert.equal(nextWakeup(now, [sub()]).getTime(), day.asr.getTime());
+  const sent = { lastSent: { '2026-12-21-dhuhr': 1 } };
+  assert.equal(nextWakeup(now, [sub(sent)]).getTime(), day.asr.getTime());
   const soon = now.getTime() + 60_000;
-  assert.equal(nextWakeup(now, [sub(), sub({ id: 'b', testAt: soon })]).getTime(), soon);
+  assert.equal(nextWakeup(now, [sub(sent), sub({ ...sent, id: 'b', testAt: soon })]).getTime(), soon);
   assert.equal(nextWakeup(now, []), null);
 });
 test('isAllowedEndpoint: solo servicios push conocidos', () => {
@@ -67,7 +68,67 @@ test('pruneSent: conserva solo hoy y ayer', () => {
 
 test('una prueba caducada (más de 10 min) se ignora y no provoca alarmas en bucle', () => {
   const now = at(day.dhuhr, 60_000);
-  const stale = sub({ testAt: now.getTime() - 11 * 60_000 });
+  const stale = sub({ testAt: now.getTime() - 11 * 60_000, lastSent: { '2026-12-21-dhuhr': 1 } });
   assert.ok(!dueEvents(now, stale).some((e) => e.key === 'test'));
   assert.equal(nextWakeup(now, [stale]).getTime(), day.asr.getTime());
+});
+
+import { validKeys, classify, mergeAlarm } from '../worker/schedule.js';
+
+test('nextWakeup: rezo vencido sin enviar (alarma perdida) despierta ya', () => {
+  const now = at(day.asr, 2 * 60_000);
+  assert.equal(nextWakeup(now, [sub()]).getTime(), now.getTime());
+});
+test('nextWakeup: rezo vencido con reintento programado respeta el reintento (abrir la app no lo cancela)', () => {
+  const now = at(day.asr, 2 * 60_000);
+  const retryAt = now.getTime() + 45_000;
+  assert.equal(nextWakeup(now, [sub({ retryAt })]).getTime(), retryAt);
+});
+test('nextWakeup: prueba fallida no provoca alarma inmediata en bucle', () => {
+  const now = at(day.dhuhr, 2 * 60_000);
+  const s = sub({ testAt: now.getTime() - 30_000, retryAt: now.getTime() + 60_000, lastSent: { '2026-12-21-dhuhr': 1 } });
+  assert.equal(nextWakeup(now, [s]).getTime(), now.getTime() + 60_000);
+});
+test('validKeys: p256dh de 65 bytes que empieza por 0x04 y auth de 16 bytes', () => {
+  const p = Buffer.concat([Buffer.from([4]), Buffer.alloc(64, 7)]).toString('base64url');
+  const a = Buffer.alloc(16, 1).toString('base64url');
+  assert.ok(validKeys({ p256dh: p, auth: a }));
+  assert.ok(!validKeys({ p256dh: 'BPk', auth: a }));
+  assert.ok(!validKeys({ p256dh: p, auth: 'au' }));
+  assert.ok(!validKeys({ p256dh: Buffer.alloc(65, 7).toString('base64url'), auth: a }));
+  assert.ok(!validKeys({ p256dh: '!!!', auth: '###' }));
+  assert.ok(!validKeys({ p256dh: p.repeat(100), auth: a }));
+});
+test('classify: 2xx enviado, 404/410 borrar, resto reintentar', () => {
+  assert.equal(classify(201), 'sent');
+  assert.equal(classify(404), 'remove');
+  assert.equal(classify(410), 'remove');
+  for (const st of [400, 403, 413, 429, 500, null]) assert.equal(classify(st), 'retry');
+});
+test('mergeAlarm: no pisa cambios hechos mientras la alarma enviaba', () => {
+  const fresh = {
+    a: sub({ id: 'a', settings: { ...DEFAULTS, lat: 40 }, testAt: 999 }), // cambió ajustes y pidió prueba durante el envío
+    c: sub({ id: 'c' }), // nueva suscripción durante el envío
+    // 'b' se dio de baja durante el envío
+  };
+  const updates = {
+    a: { lastSent: { '2026-12-21-asr': 1 }, testAt: null, retryAt: null, fails: 0, testSent: false },
+    b: { lastSent: { x: 1 }, testAt: null, retryAt: null, fails: 0 },
+    d: { remove: true },
+  };
+  const out = mergeAlarm(fresh, updates);
+  assert.deepEqual(Object.keys(out).sort(), ['a', 'c']);
+  assert.equal(out.a.settings.lat, 40);
+  assert.equal(out.a.testAt, 999, 'la prueba pedida durante el envío se conserva');
+  assert.deepEqual(out.a.lastSent, { '2026-12-21-asr': 1 });
+});
+test('mergeAlarm: borra la suscripción caducada y la que acumula 10 fallos', () => {
+  const fresh = { a: sub({ id: 'a' }), b: sub({ id: 'b' }) };
+  const out = mergeAlarm(fresh, { a: { remove: true }, b: { lastSent: {}, testAt: null, retryAt: 1, fails: 10 } });
+  assert.deepEqual(Object.keys(out), []);
+});
+test('mergeAlarm: prueba enviada se limpia aunque siga existiendo', () => {
+  const fresh = { a: sub({ id: 'a', testAt: 500 }) };
+  const out = mergeAlarm(fresh, { a: { lastSent: {}, testAt: null, testSent: 500, retryAt: null, fails: 0 } });
+  assert.equal(out.a.testAt, null);
 });

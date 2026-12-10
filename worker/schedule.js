@@ -21,7 +21,7 @@ export function dueEvents(now, sub) {
       if (pt > t - LATE_MS && pt <= t + EARLY_MS && !sub.lastSent?.[key]) events.push({ key, name, time: times[name] });
     }
   }
-  if (sub.testAt && sub.testAt <= t + EARLY_MS) events.push({ key: 'test', name: 'test', time: new Date(sub.testAt) });
+  if (sub.testAt && sub.testAt <= t + EARLY_MS && sub.testAt > t - LATE_MS) events.push({ key: 'test', name: 'test', time: new Date(sub.testAt) });
   return events;
 }
 
@@ -29,7 +29,7 @@ export function nextWakeup(now, subs) {
   let best = null;
   for (const s of subs) {
     const candidates = [nextPrayer(now, s.settings).time.getTime()];
-    if (s.testAt) candidates.push(Math.max(s.testAt, now.getTime()));
+    if (s.testAt && s.testAt > now.getTime() - LATE_MS) candidates.push(Math.max(s.testAt, now.getTime()));
     for (const c of candidates) if (best === null || c < best) best = c;
   }
   return best === null ? null : new Date(best);

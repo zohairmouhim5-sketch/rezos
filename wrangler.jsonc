@@ -1,0 +1,14 @@
+{
+  // Worker "rezos": sirve la app (dist/) y la API de avisos push (/api/*).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rezos",
+  "main": "worker/index.js",
+  "compatibility_date": "2025-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": { "command": "npm run build" },
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "durable_objects": { "bindings": [{ "name": "HUB", "class_name": "RezosHub" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RezosHub"] }],
+  "observability": { "enabled": true }
+}

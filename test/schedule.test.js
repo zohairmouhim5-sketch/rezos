@@ -64,3 +64,10 @@ test('pruneSent: conserva solo hoy y ayer', () => {
   const kept = pruneSent({ '2026-12-19-asr': 1, '2026-12-20-isha': 1, '2026-12-21-fajr': 1 }, new Date('2026-12-21T10:00:00Z'), 'Europe/Madrid');
   assert.deepEqual(Object.keys(kept).sort(), ['2026-12-20-isha', '2026-12-21-fajr']);
 });
+
+test('una prueba caducada (más de 10 min) se ignora y no provoca alarmas en bucle', () => {
+  const now = at(day.dhuhr, 60_000);
+  const stale = sub({ testAt: now.getTime() - 11 * 60_000 });
+  assert.ok(!dueEvents(now, stale).some((e) => e.key === 'test'));
+  assert.equal(nextWakeup(now, [stale]).getTime(), day.asr.getTime());
+});

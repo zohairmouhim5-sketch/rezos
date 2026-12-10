@@ -1,6 +1,6 @@
 import { computeDay, localYmd, nextPrayer, PRAYERS, METHODS } from './prayers.js';
-import { loadSettings, saveSettings, clearCoverage, needsNewCalendar } from './settings.js';
-import { initAlerts } from './alerts.js';
+import { loadSettings, saveSettings } from './settings.js';
+import { initPush } from './push.js';
 import { initCompass } from './compass.js';
 
 const NAMES = {
@@ -89,9 +89,7 @@ function onSettingsChange() {
   applySettings({ ...settings, city: $('#set-city').value.trim(), lat, lon, method: $('#set-method').value, madhab: $('#set-madhab').value });
 }
 
-// Cambiar ubicación o método deja obsoletos los avisos ya importados: se invalida la cobertura.
 function applySettings(next) {
-  if (needsNewCalendar(settings, next)) clearCoverage();
   settings = next;
   saveSettings(settings);
   document.dispatchEvent(new CustomEvent('rezos:settings'));
@@ -115,7 +113,7 @@ function init() {
   $('#geo-btn').addEventListener('click', useMyLocation);
   $('#settings-form').addEventListener('submit', (e) => e.preventDefault());
   initCompass(() => settings);
-  initAlerts(() => settings);
+  initPush(() => settings);
   tick();
   setInterval(tick, 1000);
 }

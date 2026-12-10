@@ -48,6 +48,15 @@ const SHOTS = process.env.SHOTS || '/tmp/claude-0/s/323788812256/scratchpad/shot
   await page.click('#tab-ajustes'); await page.fill('#set-lat', '999'); await page.dispatchEvent('#set-lat', 'change');
   assert.ok(await page.locator('#settings-error:not([hidden])').count() === 1);
 
+  // Cada pestaña ocupa al menos toda la pantalla: si la página es más corta, iOS (app instalada) sube la barra inferior
+  for (const tab of ['hoy', 'qibla', 'ajustes']) {
+    await page.click(`#tab-${tab}`);
+    await page.waitForTimeout(300);
+    const m = await page.evaluate(() => ({ doc: document.querySelector('main').getBoundingClientRect().height, vh: window.innerHeight, barBottom: document.querySelector('.tabbar').getBoundingClientRect().bottom }));
+    assert.ok(m.doc >= m.vh, `${tab}: página de ${m.doc}px más corta que la pantalla (${m.vh}px)`);
+    assert.equal(Math.round(m.barBottom), m.vh, `${tab}: la barra no está pegada abajo`);
+  }
+
   assert.deepEqual(errors, []);
   await browser.close(); srv.close();
   console.log('E2E Hoy/Ajustes OK');

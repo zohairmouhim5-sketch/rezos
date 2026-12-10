@@ -28,6 +28,8 @@ body::before {
 }
 main {
   max-width: 520px; margin: 0 auto;
+  /* Siempre al menos toda la pantalla: si la página es más corta, iOS (app instalada) sube la barra inferior fija */
+  min-height: 100vh; min-height: 100dvh;
   padding: calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 110px);
 }
 .view { display: none; }

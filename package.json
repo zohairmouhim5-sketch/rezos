@@ -18,7 +18,9 @@
     "adhan": "^4.4.6"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "http_ece": "^1.2.1",
+    "wrangler": "^4.172.1"
   },
   "private": true,
   "type": "module"

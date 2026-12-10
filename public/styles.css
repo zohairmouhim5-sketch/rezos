@@ -112,7 +112,7 @@ main {
   border: 2px solid rgba(167, 243, 208, .25); transition: box-shadow .25s ease, border-color .25s ease;
 }
 .compass.aligned .ring { border-color: var(--em-2); box-shadow: 0 0 0 4px rgba(52, 211, 153, .25), 0 0 70px rgba(52, 211, 153, .6); }
-.compass .layer { position: absolute; inset: 0; transition: transform .12s linear; }
+.compass .layer { position: absolute; inset: 0; will-change: transform; }
 .compass .layer svg { width: 100%; height: 100%; display: block; }
 .compass .notch { position: absolute; left: 50%; top: -9px; width: 0; height: 0; transform: translateX(-50%);
   border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 13px solid var(--em-2); }

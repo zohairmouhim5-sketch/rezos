@@ -31,14 +31,26 @@ const fire = (page, init) => page.evaluate((i) => {
   const target = await page.evaluate(() => Number(document.querySelector('#compass').dataset.target));
   const alphaFor = (h) => (360 - h) % 360;
   for (let i = 0; i < 40; i++) await fire(page, { type: 'deviceorientationabsolute', props: { alpha: alphaFor(target), absolute: true } });
+  await page.waitForTimeout(100); // dibujo en el siguiente fotograma
   assert.ok(await page.locator('#compass.aligned').count() === 1, 'alineado');
+  // Temblor de la mano (±6° alrededor de la qibla): el brillo no parpadea y la flecha casi no se mueve
+  const samples = [];
+  for (let i = 0; i < 60; i++) {
+    await fire(page, { type: 'deviceorientationabsolute', props: { alpha: alphaFor(target + (i % 2 ? 6 : -6)), absolute: true } });
+    if (i >= 20 && i % 5 === 4) { await page.waitForTimeout(20); samples.push(await page.evaluate(() => [document.querySelector('#compass').classList.contains('aligned'), parseFloat(document.querySelector('#needle').style.transform.match(/-?[\d.]+/)[0])])); }
+  }
+  assert.ok(samples.every(([al]) => al), 'sigue alineado con el temblor');
+  const angles = samples.map(([, a]) => a);
+  assert.ok(Math.max(...angles) - Math.min(...angles) < 1.5, `la flecha se mueve ${Math.max(...angles) - Math.min(...angles)}°`);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/qibla-aligned.png` });
-  for (let i = 0; i < 80; i++) await fire(page, { type: 'deviceorientationabsolute', props: { alpha: alphaFor(200), absolute: true } });
+  for (let i = 0; i < 150; i++) await fire(page, { type: 'deviceorientationabsolute', props: { alpha: alphaFor(200), absolute: true } });
+  await page.waitForTimeout(100);
   assert.ok(await page.locator('#compass.aligned').count() === 0, 'ya no alineado');
   const rot = await page.evaluate(() => document.querySelector('#needle').style.transform);
   const delta = ((((target - 200) % 360) + 540) % 360) - 180;
-  assert.ok(Math.abs(parseFloat(rot.match(/rotate\((-?[\d.]+)deg\)/)[1]) - delta) < 2, `needle ${rot} vs ${delta}`);
+  const shown = parseFloat(rot.match(/rotate\((-?[\d.]+)deg\)/)[1]);
+  assert.ok(Math.abs(((((shown - delta) % 360) + 540) % 360) - 180) < 2, `needle ${rot} vs ${delta}`);
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/qibla-off.png` });
   assert.deepEqual(page.errors, []);
@@ -63,6 +75,7 @@ const fire = (page, init) => page.evaluate((i) => {
   await page.goto(url); await page.click('#tab-qibla'); await page.click('#compass-btn');
   const t2 = await page.evaluate(() => Number(document.querySelector('#compass').dataset.target));
   for (let i = 0; i < 5; i++) await fire(page, { type: 'deviceorientation', props: { webkitCompassHeading: t2, webkitCompassAccuracy: 5 } });
+  await page.waitForTimeout(100);
   assert.ok(await page.locator('#compass.aligned').count() === 1);
   assert.deepEqual(page.errors, []);
 

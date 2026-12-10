@@ -28,3 +28,25 @@ test('smoothAngle cruza el norte por el camino corto', () => {
   assert.ok(r === 0 || r > 359.99 || r < 0.01, `resultado ${r}`);
 });
 test('smoothAngle con alpha 1 devuelve el nuevo valor', () => assert.equal(smoothAngle(10, 200, 1), 200));
+
+import { HEADING_ALPHA, unwrap, isAligned } from '../src/qibla.js';
+
+test('el filtro deja la brújula quieta con el ruido típico del sensor (±3°)', () => {
+  let h = 100;
+  const out = [];
+  for (let i = 0; i < 400; i++) { h = smoothAngle(h, 100 + (i % 2 ? 3 : -3), HEADING_ALPHA); out.push(h); }
+  const tail = out.slice(-100);
+  assert.ok(Math.max(...tail) - Math.min(...tail) < 0.5, `oscila ${Math.max(...tail) - Math.min(...tail)}°`);
+});
+test('unwrap: ángulo continuo sin saltos de 360° al cruzar el norte', () => {
+  assert.equal(unwrap(359.5, 0.5), 360.5);
+  assert.equal(unwrap(-10, 175), -185);
+  assert.equal(unwrap(720.2, 1), 721);
+  assert.equal(unwrap(0, 90), 90);
+});
+test('isAligned con margen: entra a menos de 5°, sale a más de 8°', () => {
+  assert.equal(isAligned(4, false), true);
+  assert.equal(isAligned(6, false), false);
+  assert.equal(isAligned(-7, true), true);
+  assert.equal(isAligned(9, true), false);
+});

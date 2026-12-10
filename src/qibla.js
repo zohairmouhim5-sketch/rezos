@@ -19,3 +19,17 @@ export function headingFromEvent(e) {
 export function smoothAngle(prev, next, alpha = 0.3) {
   return (prev + alpha * angleDelta(prev, next) + 360) % 360;
 }
+
+// Suavizado del rumbo: el sensor del iPhone llega ~60 veces/s con ruido de varios grados.
+export const HEADING_ALPHA = 0.12;
+const ALIGN_ENTER = 5;
+const ALIGN_EXIT = 8;
+
+// Ángulo continuo más cercano a `prev` equivalente a `angle` (evita que la rotación dé la vuelta entera).
+export function unwrap(prev, angle) {
+  return prev + angleDelta(prev, angle);
+}
+
+export function isAligned(delta, wasAligned) {
+  return Math.abs(delta) < (wasAligned ? ALIGN_EXIT : ALIGN_ENTER);
+}

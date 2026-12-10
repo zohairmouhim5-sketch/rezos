@@ -1,7 +1,6 @@
-import { qiblaBearing, angleDelta, headingFromEvent, smoothAngle } from './qibla.js';
+import { qiblaBearing, angleDelta, headingFromEvent, smoothAngle, HEADING_ALPHA, unwrap, isAligned } from './qibla.js';
 
 const WIND = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
-const ALIGNED_DEG = 5;
 const $ = (s) => document.querySelector(s);
 
 const dialSvg = (() => {
@@ -42,6 +41,9 @@ export function initCompass(getSettings) {
   let active = false;
   let noSensorTimer = null;
   let wasAligned = false;
+  let dialAngle = 0; // ángulos continuos (sin saltos de 360°)
+  let needleAngle = 0;
+  let frame = 0;
 
   const status = (txt) => { $('#qibla-status').textContent = txt; };
 
@@ -54,11 +56,14 @@ export function initCompass(getSettings) {
   }
 
   function draw() {
+    frame = 0;
     const h = heading ?? 0;
     const delta = heading === null ? target : angleDelta(h, target);
-    $('#dial').style.transform = `rotate(${-h}deg)`;
-    $('#needle').style.transform = `rotate(${delta}deg)`;
-    const aligned = heading !== null && Math.abs(delta) < ALIGNED_DEG;
+    dialAngle = unwrap(dialAngle, -h);
+    needleAngle = unwrap(needleAngle, delta);
+    $('#dial').style.transform = `rotate(${dialAngle.toFixed(1)}deg)`;
+    $('#needle').style.transform = `rotate(${needleAngle.toFixed(1)}deg)`;
+    const aligned = heading !== null && isAligned(delta, wasAligned);
     $('#compass').classList.toggle('aligned', aligned);
     if (aligned && !wasAligned) { navigator.vibrate?.(30); status('¡Estás mirando hacia la Meca!'); }
     if (!aligned && wasAligned) status('Gira hasta que la flecha apunte arriba y el aro brille.');
@@ -69,7 +74,7 @@ export function initCompass(getSettings) {
     const h = headingFromEvent(e);
     if (h === null) return;
     clearTimeout(noSensorTimer);
-    heading = heading === null ? h : smoothAngle(heading, h);
+    heading = heading === null ? h : smoothAngle(heading, h, HEADING_ALPHA);
     const acc = e.webkitCompassAccuracy;
     if (typeof acc === 'number' && (acc < 0 || acc > 25)) status('Calibra la brújula: mueve el móvil dibujando un 8.');
     draw();
